@@ -1,32 +1,26 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { mkdtempSync } from 'node:fs';
 import https from 'node:https';
 import { tmpdir } from 'node:os';
 import { PassThrough, Readable } from 'node:stream';
 import { after, mock, test } from 'node:test';
 
+process.env.PORT = '3199';
 process.env.DATA_DIR = mkdtempSync(`${tmpdir()}/amelie-`);
-for (const k of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'META_APP_ID', 'META_APP_SECRET', 'TIKTOK_CLIENT_KEY', 'TIKTOK_CLIENT_SECRET']) {
+for (const k of ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'META_APP_ID', 'META_APP_SECRET']) {
   process.env[k] = k;
 }
 delete process.env.META_PAGE_ID;
 
-const BASE = 'http://localhost:3000';
+const BASE = 'http://localhost:3199';
 const realFetch = globalThis.fetch;
-const calls = [];
-let tiktokFails = false;
+let facebookFails = false;
 
 // Stands in for the platforms: first match wins.
 const fakes = [
   ['oauth2.googleapis.com/token', () => ({ access_token: 'g', refresh_token: 'gr' })],
   ['uploadType=resumable', () => new Response('{}', { headers: { location: 'https://yt.test/session' } })],
   ['yt.test/session', () => ({ id: 'yt1' })],
-  ['v2/oauth/token/', () => ({ access_token: 't', refresh_token: `tr${calls.length}` })],
-  ['creator_info/query', () => ({ data: { privacy_level_options: ['SELF_ONLY'] }, error: { code: 'ok' } })],
-  ['video/init', () => ({ data: { publish_id: 'tt1', upload_url: 'https://tt.test/up' }, error: { code: 'ok' } })],
-  ['tt.test/up', () => new Response('', { status: 206 })],
-  ['status/fetch', () => ({ data: tiktokFails ? { status: 'FAILED', fail_reason: 'spam_risk' } : { status: 'PUBLISH_COMPLETE' }, error: { code: 'ok' } })],
   ['oauth/access_token', () => ({ access_token: 'm' })],
   ['me/accounts', () => ({ data: [{ id: 'page', name: 'P', access_token: 'pt', instagram_business_account: { id: 'ig' } }] })],
   ['ig/media_publish', () => ({ id: 'ig1' })],
@@ -37,11 +31,10 @@ const fakes = [
   ['reel1?fields', () => ({ status: { video_status: 'ready' } })],
   ['META_APP_ID/uploads', () => ({ id: 'upload:1' })],
   ['upload:1', () => ({ h: 'handle' })],
-  ['page/videos', () => ({ id: 'fb1' })],
+  ['page/videos', () => (facebookFails ? { error: { code: 190, message: 'token expired' } } : { id: 'fb1' })],
 ];
 globalThis.fetch = async (url, options = {}) => {
   if (String(url).startsWith(BASE)) return realFetch(url, options);
-  calls.push({ url: String(url), options });
   const out = fakes.find(([part]) => String(url).includes(part))?.[1](options);
   assert.ok(out, `unexpected call ${url}`);
   return out instanceof Response ? out : Response.json(out);
@@ -68,7 +61,7 @@ const send = async (path, body, headers) => {
 };
 const mp4 = (size) => { const b = Buffer.alloc(size); b.write('ftypisom', 4); return b; };
 async function publish(fields) {
-  const { status, body } = await send('/posts', JSON.stringify({ title: 'T', youtubePrivacy: 'private', tiktokPrivacy: 'SELF_ONLY', ...fields }));
+  const { status, body } = await send('/posts', JSON.stringify({ title: 'T', youtubePrivacy: 'private', ...fields }));
   assert.equal(status, 202);
   for (;;) {
     const post = await (await fetch(`${BASE}/posts/${body.id}`)).json();
@@ -78,33 +71,28 @@ async function publish(fields) {
 }
 
 test('connects every provider and rejects a forged state', async () => {
-  for (const p of ['google', 'meta', 'tiktok']) {
+  for (const p of ['google', 'meta']) {
     const res = await fetch(`${BASE}/connect/${p}`, { redirect: 'manual' });
     const state = new URL(res.headers.get('location')).searchParams.get('state');
-    assert.equal((await fetch(`${BASE}/callback/${p}?code=c&state=bad`)).status, 500);
-    assert.equal((await fetch(`${BASE}/callback/${p}?code=c&state=${state}`)).status, 200);
-    if (p === 'tiktok') {
-      const verifier = calls.at(-1).options.body.get('code_verifier');
-      const challenge = new URL(res.headers.get('location')).searchParams.get('code_challenge');
-      assert.equal(challenge, createHash('sha256').update(verifier).digest('hex'));
-    }
+    const callback = async (s) => (await fetch(`${BASE}/callback/${p}?code=c&state=${s}`, { redirect: 'manual' })).headers.get('location');
+    assert.match(await callback('bad'), /^\/\?error=Login/);
+    assert.equal(await callback(state), '/');
   }
-  assert.deepEqual(await (await fetch(`${BASE}/accounts`)).json(), { google: true, meta: true, instagram: true, tiktok: true });
+  assert.deepEqual(await (await fetch(`${BASE}/accounts`)).json(), { google: true, meta: true, instagram: true });
+  assert.match((await fetch(BASE)).headers.get('content-type'), /html/);
 });
 
-test('publishes to all four, and folds the TikTok remainder into the last chunk', async () => {
+test('publishes everywhere, and one failure does not affect the others', async () => {
   const { body: { id: video } } = await send('/videos', mp4(25_000_123));
-  const all = ['youtube', 'instagram', 'facebook', 'tiktok'];
   const ids = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.id]));
-  assert.deepEqual(ids(await publish({ video, platforms: all, kind: 'short' })), { youtube: 'yt1', instagram: 'ig1', facebook: 'reel1', tiktok: 'tt1' });
-  const chunks = calls.filter((c) => c.url.includes('tt.test'));
-  assert.deepEqual(chunks.map((c) => c.options.headers['Content-Range']), ['bytes 0-9999999/25000123', 'bytes 10000000-25000122/25000123']);
-  assert.equal(chunks[1].options.headers['Content-Length'], 15_000_123);
+  const all = ['youtube', 'instagram', 'facebook'];
+  assert.deepEqual(ids(await publish({ video, platforms: all, kind: 'short' })), { youtube: 'yt1', instagram: 'ig1', facebook: 'reel1' });
+  assert.equal((await publish({ video, platforms: ['facebook'], kind: 'long' })).facebook.id, 'fb1');
 
-  tiktokFails = true;
-  const long = await publish({ video, platforms: ['facebook', 'tiktok'], kind: 'long' });
-  assert.equal(long.facebook.id, 'fb1');
-  assert.match(long.tiktok.error, /spam_risk/);
+  facebookFails = true;
+  const mixed = await publish({ video, platforms: ['youtube', 'facebook'], kind: 'long' });
+  assert.equal(mixed.youtube.id, 'yt1');
+  assert.match(mixed.facebook.error, /token expired/);
 });
 
 test('rejects bad input and other websites', async () => {

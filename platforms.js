@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { api, upload } from './api.js';
-import { freshToken, GRAPH, metaAccount } from './auth.js';
+import { googleToken, GRAPH, metaAccount } from './auth.js';
 
 const json = (token, body) => ({
   method: 'POST',
@@ -25,10 +25,10 @@ const metaUpload = (url, token, file) => upload(url, {
     Authorization: `OAuth ${token}`, offset: '0', file_size: String(file.size),
     'Content-Type': 'application/octet-stream',
   },
-}, file.path, 0, file.size);
+}, file);
 
 async function youtube(file, post) {
-  const token = await freshToken('google');
+  const token = await googleToken();
   const start = json(token, {
     snippet: { title: post.title, description: post.description },
     status: { privacyStatus: post.youtubePrivacy },
@@ -39,7 +39,7 @@ async function youtube(file, post) {
     'https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status', start);
   const video = await upload(headers.get('location'), {
     method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'video/mp4' },
-  }, file.path, 0, file.size);
+  }, file);
   return video.id;
 }
 
@@ -88,7 +88,7 @@ async function facebookVideo(file, post) {
     { method: 'POST', headers: { Authorization: `OAuth ${access_token}` } });
   const { h } = await upload(`${GRAPH}/${session.id}`, {
     method: 'POST', headers: { Authorization: `OAuth ${access_token}`, file_offset: '0' },
-  }, file.path, 0, file.size);
+  }, file);
   const body = new FormData();
   body.set('access_token', page.access_token);
   body.set('title', post.title);
@@ -97,41 +97,4 @@ async function facebookVideo(file, post) {
   return (await api(`${GRAPH.replace('graph.', 'graph-video.')}/${page.id}/videos`, { method: 'POST', body })).id;
 }
 
-const CHUNK = 10_000_000;
-
-async function tiktok(file, post) {
-  const token = await freshToken('tiktok');
-  const url = 'https://open.tiktokapis.com/v2/post/publish';
-  const { data: creator } = await api(`${url}/creator_info/query/`, json(token, {}));
-  if (!creator.privacy_level_options.includes(post.tiktokPrivacy)) {
-    throw new Error(`TikTok allows this account only: ${creator.privacy_level_options.join(', ')}`);
-  }
-  // The last chunk absorbs the remainder, because TikTok rejects chunks under 5 MB.
-  const count = Math.max(1, Math.floor(file.size / CHUNK));
-  const { data } = await api(`${url}/video/init/`, json(token, {
-    post_info: {
-      title: post.description || post.title,
-      privacy_level: post.tiktokPrivacy,
-      brand_content_toggle: false,
-      brand_organic_toggle: false,
-    },
-    source_info: {
-      source: 'FILE_UPLOAD', video_size: file.size, chunk_size: Math.min(CHUNK, file.size), total_chunk_count: count,
-    },
-  }));
-  for (let i = 0; i < count; i++) {
-    const start = i * CHUNK;
-    const end = i === count - 1 ? file.size : start + CHUNK;
-    await upload(data.upload_url, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'video/mp4', 'Content-Range': `bytes ${start}-${end - 1}/${file.size}` },
-    }, file.path, start, end);
-  }
-  return poll(async () => {
-    const { data: s } = await api(`${url}/status/fetch/`, json(token, { publish_id: data.publish_id }));
-    if (s.status === 'FAILED') throw new Error(`TikTok: ${s.fail_reason}`);
-    if (s.status === 'PUBLISH_COMPLETE') return data.publish_id;
-  });
-}
-
-export const platforms = { youtube, instagram, facebook, tiktok };
+export const platforms = { youtube, instagram, facebook };

@@ -1,12 +1,11 @@
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { api } from './api.js';
 
 const env = process.env;
-export const PORT = 3000;
+export const PORT = Number(env.PORT ?? 3000);
 export const DATA = env.DATA_DIR ?? 'data';
 export const GRAPH = 'https://graph.facebook.com/v27.0';
-const TIKTOK_TOKEN = 'https://open.tiktokapis.com/v2/oauth/token/';
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
 const FILE = `${DATA}/tokens.json`;
 
@@ -29,7 +28,6 @@ const redirectUri = (provider) => `http://localhost:${PORT}/callback/${provider}
 const form = (fields) => ({ method: 'POST', body: new URLSearchParams(fields) });
 
 const google = () => ({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET });
-const tiktok = () => ({ client_key: env.TIKTOK_CLIENT_KEY, client_secret: env.TIKTOK_CLIENT_SECRET });
 const meta = () => ({ client_id: env.META_APP_ID, client_secret: env.META_APP_SECRET });
 
 export const providers = {
@@ -75,19 +73,6 @@ export const providers = {
       };
     },
   },
-  tiktok: {
-    app: tiktok,
-    authorize: 'https://www.tiktok.com/v2/auth/authorize/',
-    params: (verifier) => ({
-      client_key: env.TIKTOK_CLIENT_KEY,
-      scope: 'video.publish',
-      // TikTok wants hex here, not the base64url that the PKCE standard uses.
-      code_challenge: createHash('sha256').update(verifier).digest('hex'),
-      code_challenge_method: 'S256',
-    }),
-    exchange: (code, redirect_uri, code_verifier) =>
-      api(TIKTOK_TOKEN, form({ ...tiktok(), code, redirect_uri, code_verifier, grant_type: 'authorization_code' })),
-  },
 };
 
 const pending = new Map();
@@ -96,19 +81,18 @@ export function connectUrl(provider) {
   const p = providers[provider];
   if (Object.values(p.app()).some((v) => !v)) throw new Error(`Missing ${provider} credentials in .env`);
   const state = randomBytes(24).toString('hex');
-  const verifier = randomBytes(32).toString('hex');
-  pending.set(state, { provider, verifier });
+  pending.set(state, provider);
   return `${p.authorize}?${new URLSearchParams({
-    ...p.params(verifier), redirect_uri: redirectUri(provider), response_type: 'code', state,
+    ...p.params(), redirect_uri: redirectUri(provider), response_type: 'code', state,
   })}`;
 }
 
 export async function finishConnect(provider, query) {
-  const login = pending.get(query.get('state'));
+  const started = pending.get(query.get('state'));
   pending.delete(query.get('state'));
-  if (login?.provider !== provider) throw new Error('Login expired or invalid, start again');
+  if (started !== provider) throw new Error('Login expired or invalid, start again');
   if (!query.get('code')) throw new Error(query.get('error_description') ?? query.get('error') ?? 'Login failed');
-  save(provider, await providers[provider].exchange(query.get('code'), redirectUri(provider), login.verifier));
+  save(provider, await providers[provider].exchange(query.get('code'), redirectUri(provider)));
 }
 
 function saved(provider) {
@@ -119,11 +103,8 @@ function saved(provider) {
 
 export const metaAccount = () => saved('meta');
 
-// Refreshes on every publish, so there is no expiry bookkeeping. TikTok rotates its refresh token.
-export async function freshToken(provider) {
-  const old = saved(provider);
-  const [url, app] = provider === 'google' ? [GOOGLE_TOKEN, google()] : [TIKTOK_TOKEN, tiktok()];
-  const next = await api(url, form({ ...app, grant_type: 'refresh_token', refresh_token: old.refresh_token }));
-  save(provider, { ...old, ...next });
-  return next.access_token;
+// Refreshes on every publish, so there is no expiry bookkeeping.
+export async function googleToken() {
+  const { refresh_token } = saved('google');
+  return (await api(GOOGLE_TOKEN, form({ ...google(), grant_type: 'refresh_token', refresh_token }))).access_token;
 }

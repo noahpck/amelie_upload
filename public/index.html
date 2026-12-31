@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Suds by Amelie uploads</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧽</text></svg>">
+<style>
+@font-face { font-family: Bagel; src: url(/bagel.woff2); }
+@font-face { font-family: Onest; src: url(/onest.woff2); font-weight: 400 700; }
+:root {
+  --porcelain: #f3f7f8; --rim: #d3dfe3; --glove: #15181b; --grout: #536068;
+  --water: #0f7fd4; --deep: #0757a6; --sponge: #f6bd31; --pink: #a92467;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { background: var(--porcelain); color: var(--glove); font: 400 1rem/1.5 Onest, sans-serif; }
+main { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(24rem, 1fr); min-height: 100vh; }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+:focus-visible { outline: 3px solid var(--water); outline-offset: 3px; }
+
+/* The sink */
+.sink { position: sticky; top: 0; height: 100vh; padding: 1.5rem; }
+.basin {
+  position: relative; height: 100%; display: grid; place-items: center; overflow: hidden;
+  border-radius: 5rem; border: .9rem solid #fff;
+  background: radial-gradient(ellipse at 45% 40%, #38a9ee, var(--water) 45%, var(--deep));
+  box-shadow: 0 0 0 1px var(--rim), inset 0 1.6rem 2.5rem #033a7566, inset 0 0 0 2px #0757a633;
+}
+.overflow-slot {
+  position: absolute; top: 1.4rem; width: 5rem; height: 1rem; border-radius: 1rem;
+  background: #06315c; border: 3px solid #e7eef0;
+}
+.sponge { position: relative; width: min(84%, 40rem); cursor: pointer; }
+.sponge svg { display: block; width: 100%; overflow: visible; }
+.sponge:has(:focus-visible) { outline: 4px solid #fff; outline-offset: 1.5rem; border-radius: 3rem; }
+#body { transform-origin: 50% 60%; transition: transform .25s; }
+.sponge:hover #body, .over #body { transform: scale(1.03, .95); }
+.dye { mix-blend-mode: multiply; }
+#dye { transform: translateY(100%); transform-box: fill-box; transition: transform .7s ease-out; }
+.busy #body { animation: squeeze 1.8s ease-in-out infinite; }
+@keyframes squeeze { 50% { transform: scale(1.05, .86); } }
+.sponge-text {
+  position: absolute; inset: 14% 13%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: .4rem; text-align: center; color: #352400;
+}
+.sponge-text strong { font: 400 clamp(1.5rem, 3.3vw, 2.7rem)/1.05 Bagel, sans-serif; }
+.sponge-text span { max-width: 100%; overflow-wrap: anywhere; font-weight: 600; }
+.sponge-text video { min-height: 0; max-width: 100%; border-radius: .8rem; border: 4px solid #fff; background: #000; }
+.wet .sponge-text strong { font-size: 1.4rem; }
+.wet .sponge-text { color: #06231b; }
+
+/* The form */
+form { width: 100%; max-width: 33rem; padding: 3rem 2.5rem; align-self: center; }
+h1 { font: 400 2.6rem/1 Bagel, sans-serif; margin-bottom: 2rem; }
+fieldset { border: 0; padding: 0; min-width: 0; }
+.field { margin-bottom: 1.4rem; }
+legend { padding: 0 0 .5rem; }
+.field label, legend { font-weight: 600; }
+.field div { display: flex; justify-content: space-between; margin-bottom: .35rem; }
+.field output { color: var(--grout); font-size: .875rem; font-variant-numeric: tabular-nums; }
+input[type=text], textarea, select {
+  width: 100%; font: inherit; color: inherit; background: #fff; border: 1px solid #83949c; border-radius: .6rem; padding: .7rem .85rem;
+}
+textarea { resize: vertical; min-height: 7rem; display: block; }
+.place { border-top: 1px solid var(--rim); padding: .8rem 0; }
+.place:last-of-type { border-bottom: 1px solid var(--rim); }
+.row { display: flex; align-items: center; gap: .8rem; min-height: 2.6rem; }
+.row label { display: flex; align-items: center; gap: .8rem; flex: 1; font-weight: 600; }
+.row select { width: auto; max-width: 13rem; padding: .4rem .6rem; }
+.row a, .result a { color: var(--deep); font-weight: 600; }
+/* Checkbox: a small sponge, green once ticked */
+input[type=checkbox] {
+  appearance: none; width: 1.7rem; height: 1.35rem; border-radius: .4rem; border: 2px solid #6b7a82; background: #fff;
+  display: grid; place-items: center; flex: none;
+}
+input[type=checkbox]:checked { background: var(--sponge); border-color: #7a5300; }
+input[type=checkbox]:checked::after { content: ""; width: .8rem; height: .4rem; border: solid #352400; border-width: 0 0 3px 3px; transform: translateY(-.1rem) rotate(-45deg); }
+input[type=checkbox]:disabled { opacity: .4; }
+.result { font-size: .9375rem; padding-left: 2.5rem; overflow-wrap: anywhere; color: var(--grout); }
+.failed, #message { color: var(--pink); }
+#message { font-weight: 600; margin-top: 1.2rem; overflow-wrap: anywhere; }
+button {
+  width: 100%; margin-top: 1.8rem; padding: 1rem; border: 0; border-radius: 1.6rem; cursor: pointer; color: #fff;
+  font: 400 1.35rem/1.2 Bagel, sans-serif;
+  background: var(--glove); box-shadow: inset 0 .35rem .3rem -.15rem #ffffff80, inset 0 -.5rem .8rem #000;
+}
+button:active { transform: scale(.985, .95); }
+button:disabled { cursor: wait; opacity: .65; }
+
+@media (max-width: 56rem) {
+  main { display: block; }
+  .sink { position: static; height: 24rem; padding: .75rem; }
+  .basin { border-radius: 3rem; }
+  .sponge { width: min(88%, 26rem); }
+  form { margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+}
+@media (prefers-reduced-motion: reduce) { *, .busy #body { animation: none; transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <section class="sink" aria-label="Video">
+    <div class="basin">
+      <div class="overflow-slot"></div>
+      <label class="sponge" id="sponge">
+        <input class="unseen" type="file" id="file" accept=".mp4,video/mp4">
+        <svg viewBox="0 0 600 420" aria-hidden="true">
+          <defs>
+            <path id="shape" d="M78 34C150 12 236 24 306 20s166-12 226 18c44 24 48 92 46 166s2 138-42 170c-52 32-150 20-232 24s-176 10-232-20C24 350 22 276 24 206S26 56 78 34Z"/>
+            <clipPath id="cut"><use href="#shape"/></clipPath>
+          </defs>
+          <use href="#shape" y="22" fill="#033a75" opacity=".45"/>
+          <g id="body">
+            <use href="#shape" y="10" fill="#c98a14"/>
+            <use href="#shape" fill="#f6bd31"/>
+            <g id="pores" clip-path="url(#cut)"></g>
+            <g class="dye" clip-path="url(#cut)"><rect id="dye" width="600" height="420" fill="#62cfe0"/></g>
+            <g id="foam"></g>
+          </g>
+        </svg>
+        <span class="sponge-text">
+          <video id="preview" muted playsinline hidden></video>
+          <strong id="spongeTitle">Drop a video here</strong>
+          <span id="spongeNote">or click to choose an .mp4</span>
+        </span>
+      </label>
+    </div>
+  </section>
+
+  <form id="form">
+    <h1>Suds by Amelie</h1>
+    <fieldset id="fields">
+      <div class="field">
+        <div><label for="title">Title</label><output id="titleCount"></output></div>
+        <input type="text" id="title" required maxlength="100" pattern="[^<>]*" title="Titles can't contain < or >" autocomplete="off">
+      </div>
+      <div class="field">
+        <div><label for="description">Description</label><output id="descriptionCount"></output></div>
+        <textarea id="description"></textarea>
+      </div>
+      <fieldset>
+        <legend>Post to</legend>
+        <div class="place" data-place="youtube">
+          <div class="row">
+            <label><input type="checkbox">YouTube</label>
+            <select id="youtubePrivacy" aria-label="Who can watch on YouTube">
+              <option value="private">Private</option><option value="unlisted">Unlisted</option><option value="public">Public</option>
+            </select>
+          </div>
+          <p class="result" role="status"></p>
+        </div>
+        <div class="place" data-place="instagram">
+          <div class="row"><label><input type="checkbox">Instagram</label><span>Public Reel</span></div>
+          <p class="result" role="status"></p>
+        </div>
+        <div class="place" data-place="facebook">
+          <div class="row">
+            <label><input type="checkbox">Facebook</label>
+            <select id="kind" aria-label="Facebook format">
+              <option value="short">Public Reel</option><option value="long">Public video</option>
+            </select>
+          </div>
+          <p class="result" role="status"></p>
+        </div>
+      </fieldset>
+      <p id="message" role="alert"></p>
+      <button id="publish">Publish</button>
+    </fieldset>
+  </form>
+</main>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+const PLACES = {
+  youtube: { name: 'YouTube', account: 'google', connect: 'google' },
+  instagram: { name: 'Instagram', account: 'instagram', connect: 'meta' },
+  facebook: { name: 'Facebook', account: 'meta', connect: 'meta' },
+};
+for (const [key, place] of Object.entries(PLACES)) {
+  const el = document.querySelector(`[data-place=${key}]`);
+  Object.assign(place, { row: el.querySelector('.row'), box: el.querySelector('input'), result: el.querySelector('.result') });
+}
+let video;
+
+async function call(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.error);
+  return body;
+}
+const say = (text = '') => { $('message').textContent = text; };
+const link = (text, href) => Object.assign(document.createElement('a'), { textContent: text, href });
+
+// Sponge texture. Seeded, so it looks the same on every load.
+let seed = 7;
+const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+function dot(parent, x, y, rx, ry, attrs) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+  for (const [k, v] of Object.entries({ cx: x, cy: y, rx, ry, ...attrs })) el.setAttribute(k, v);
+  parent.append(el);
+}
+for (let i = 0; i < 420; i++) {
+  const x = 40 + random() * 520, y = 36 + random() * 344, r = 1.5 + random() ** 3 * 9;
+  // Keep big pores away from the words.
+  if (r > 3 && Math.abs(x - 300) < 205 && Math.abs(y - 210) < 80) continue;
+  dot($('pores'), x, y + 1.2, r, r * .75, { fill: '#ffe08a' });
+  dot($('pores'), x, y, r, r * .72, { fill: '#cf8f17' });
+}
+const edge = document.getElementById('shape');
+for (let i = 0; i < 190; i++) {
+  // Foam gathers in clumps along the edge, not in an even ring.
+  const at = (Math.floor(random() * 6) + random() ** 2 * .75) / 6;
+  const p = edge.getPointAtLength(at * edge.getTotalLength());
+  const r = 3 + random() ** 2 * 17, x = p.x + (random() - .5) * 46, y = p.y + (random() - .5) * 46;
+  dot($('foam'), x, y, r, r, { fill: '#fff', 'fill-opacity': .5, stroke: '#fff', 'stroke-width': 1.5 });
+  dot($('foam'), x - r * .35, y - r * .4, r * .22, r * .16, { fill: '#fff' });
+}
+
+const soak = (part) => { $('dye').style.transform = `translateY(${100 - part * 100}%)`; };
+function sponge(title, note, wet) {
+  $('spongeTitle').textContent = title;
+  $('spongeNote').textContent = note;
+  $('sponge').classList.toggle('wet', wet);
+}
+
+function send(file) {
+  // XMLHttpRequest, because fetch cannot report upload progress.
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', '/videos');
+    xhr.responseType = 'json';
+    xhr.upload.onprogress = (e) => {
+      soak(e.loaded / e.total);
+      $('spongeTitle').textContent = `Soaking in ${Math.floor(e.loaded / e.total * 100)}%`;
+    };
+    xhr.onload = () => (xhr.status === 201 ? resolve(xhr.response.id) : reject(new Error(xhr.response?.error ?? 'The video could not be added')));
+    xhr.onerror = () => reject(new Error('Lost the connection to the app. Check that npm start is still running.'));
+    xhr.send(file);
+  });
+}
+
+async function addVideo(file) {
+  if (!file || $('fields').disabled) return;
+  video = undefined;
+  history.replaceState(null, '', '/');
+  for (const p of Object.values(PLACES)) if (!p.box.disabled) p.result.replaceChildren();
+  say();
+  busy(true);
+  $('preview').hidden = true;
+  soak(0);
+  sponge('Soaking in 0%', file.name, false);
+  try {
+    video = await send(file);
+    soak(1);
+    sponge('Ready to post', file.name, true);
+    showPreview(file);
+  } catch (e) {
+    soak(0);
+    sponge('Drop a video here', 'or click to choose an .mp4', false);
+    say(e.message);
+  }
+  busy(false);
+}
+
+function showPreview(file) {
+  const el = $('preview');
+  URL.revokeObjectURL(el.src);
+  el.onloadedmetadata = () => {
+    el.hidden = !el.videoWidth;
+    // Facebook Reels are upright and at most 90 seconds.
+    if ($('kind')) $('kind').value = el.videoHeight > el.videoWidth && el.duration <= 90 ? 'short' : 'long';
+  };
+  el.src = URL.createObjectURL(file);
+}
+
+function busy(on) {
+  $('fields').disabled = $('file').disabled = on;
+}
+
+const chosen = () => Object.keys(PLACES).filter((k) => PLACES[k].box.checked);
+
+function refresh() {
+  const picked = chosen();
+  $('publish').textContent = picked.length === 0 ? 'Publish'
+    : `Publish to ${picked.length === 1 ? PLACES[picked[0]].name : `${picked.length} places`}`;
+  const max = picked.includes('instagram') ? 2200 : 5000;
+  $('description').maxLength = max;
+  $('titleCount').textContent = `${$('title').value.length} of 100`;
+  $('descriptionCount').textContent = `${$('description').value.length} of ${max}`;
+}
+
+function showResults(post) {
+  for (const [key, r] of Object.entries(post.results)) {
+    const { box, result } = PLACES[key];
+    result.classList.toggle('failed', r.status === 'failed');
+    result.textContent = { publishing: 'Publishing', published: 'Published', failed: r.error }[r.status];
+    if (r.status === 'published' && key === 'youtube') {
+      result.append('. ', link('Open in YouTube Studio', `https://studio.youtube.com/video/${encodeURIComponent(r.id)}/edit`));
+    }
+    // Whatever is still ticked is what a second press of Publish retries.
+    box.checked = r.status !== 'published' && !box.disabled;
+  }
+  refresh();
+}
+
+async function follow(id) {
+  busy(true);
+  $('sponge').classList.add('busy');
+  $('publish').textContent = 'Publishing';
+  try {
+    for (;;) {
+      const post = await call(`/posts/${id}`);
+      video = post.video;
+      showResults(post);
+      const states = Object.values(post.results).map((r) => r.status);
+      if (!states.includes('publishing')) {
+        sponge(states.includes('failed') ? 'Not everything posted' : 'All posted',
+          states.includes('failed') ? 'See the notes, then publish again' : 'Drop another video to post again', true);
+        break;
+      }
+      $('publish').textContent = 'Publishing';
+      sponge('Publishing', post.title, true);
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+  } catch (e) {
+    say(e instanceof TypeError ? 'Lost the connection to the app. Check that npm start is running, then reload.' : e.message);
+  }
+  $('sponge').classList.remove('busy');
+  busy(false);
+}
+
+async function loadAccounts() {
+  const accounts = await call('/accounts');
+  for (const p of Object.values(PLACES)) {
+    if (accounts[p.account]) continue;
+    p.box.disabled = true;
+    p.row.lastElementChild.replaceWith(link('Connect', `/connect/${p.connect}`));
+    if (p.account === 'instagram' && accounts.meta) {
+      p.result.textContent = 'Link a professional Instagram account to your Facebook Page, then connect again.';
+    }
+  }
+}
+
+$('file').onchange = (e) => { addVideo(e.target.files[0]); e.target.value = ''; };
+addEventListener('dragover', (e) => { e.preventDefault(); $('sponge').classList.add('over'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('sponge').classList.remove('over'); });
+addEventListener('drop', (e) => { e.preventDefault(); $('sponge').classList.remove('over'); addVideo(e.dataTransfer.files[0]); });
+$('form').oninput = refresh;
+$('form').onsubmit = async (e) => {
+  e.preventDefault();
+  say();
+  if (!video) return say('Drop a video on the sponge first.');
+  if (!chosen().length) return say('Pick at least one place to post.');
+  busy(true);
+  try {
+    const post = await call('/posts', {
+      method: 'POST',
+      body: JSON.stringify({
+        video, platforms: chosen(), kind: $('kind')?.value ?? 'short', title: $('title').value, description: $('description').value,
+        youtubePrivacy: $('youtubePrivacy')?.value,
+      }),
+    });
+    history.replaceState(null, '', `#${post.id}`);
+    await follow(post.id);
+  } catch (err) {
+    say(err.message);
+    busy(false);
+  }
+};
+
+const error = new URLSearchParams(location.search).get('error');
+if (error) { say(error); history.replaceState(null, '', '/'); }
+try {
+  await loadAccounts();
+  // The post id stays in the address, so a reload picks up where it was.
+  if (location.hash) {
+    const post = await call(`/posts/${location.hash.slice(1)}`);
+    $('title').value = post.title;
+    $('description').value = post.description;
+    soak(1);
+    await follow(post.id);
+  }
+} catch (e) {
+  say(e.message);
+}
+refresh();
+</script>
+</body>
+</html>
