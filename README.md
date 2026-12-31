@@ -2,59 +2,48 @@
 
 A page on your own computer that posts one video to YouTube, Instagram and Facebook.
 
-## Set up on a new computer
+## Set up on a Mac
 
 You don't need git or any coding tools.
 
 ### 1. Install Node.js
 
-Download the **LTS** installer from https://nodejs.org and run it with the default options. You need version 24 or newer.
+Download the **LTS** macOS installer from https://nodejs.org, open it and use the default options. You need version 24 or newer.
 
 ### 2. Download this project
 
 1. Sign in to GitHub in your browser. The project is private, so the link shows "404" if you aren't signed in with an account that has access.
 2. Open https://github.com/noahpck/amelie_upload
 3. Click the green **Code** button, then **Download ZIP**.
-4. Unzip it (on Windows: right-click, **Extract All**) and move the `amelie_upload-main` folder somewhere permanent, such as Documents.
+4. Safari usually unzips it for you. If not, double-click the ZIP.
+5. Move the `amelie_upload-main` folder from Downloads to Documents.
 
-### 3. Open a terminal in the folder
+### 3. Open Terminal in the folder
 
-- **Windows:** open the folder that contains `package.json`, click the address bar, type `cmd` and press Enter.
-- **Mac:** open the Terminal app, type `cd ` with a space after it, drag the folder into the window and press Enter.
-- **Linux:** right-click inside the folder and choose **Open in Terminal**.
+1. Press Cmd+Space, type `Terminal` and press Enter.
+2. Type `cd` and a space, drag the `amelie_upload-main` folder into the window, and press Enter.
+3. Check that Node works. This should print `v24` or higher:
 
-Check that Node works. This should print `v24` or higher:
+       node --version
 
-    node --version
+If the Mac asks whether Terminal can access your Documents folder, click **Allow**.
 
 ### 4. Add your keys
 
-The keys live in a file called `.env`. It is never on GitHub, so it isn't in the ZIP.
+The keys live in a file called `.env`. It is never on GitHub, so it isn't in the ZIP. Finder hides files that start with a dot: press Cmd+Shift+. (full stop) to show them.
 
-**If you already use this on another computer,** copy its `.env` file into this folder with a USB stick or a password manager. Don't email it or put it in a chat. Files starting with a dot can be hidden: press Ctrl+H on Linux or Cmd+Shift+. on Mac to see them.
+**If you already use this on another computer,** copy its `.env` file into this folder, next to `package.json`. Use a USB stick or a password manager, not email or chat.
 
-**If you are starting from nothing,** make a blank one, then get the keys from [Getting the keys](#getting-the-keys):
-
-Windows:
-
-    copy .env.example .env
-    notepad .env
-
-Mac:
+**If you are starting from nothing,** make a blank one, then fill it in using [Getting the keys](#getting-the-keys):
 
     cp .env.example .env
     open -e .env
-
-Linux:
-
-    cp .env.example .env
-    xdg-open .env
 
 ### 5. Start it
 
     npm start
 
-Leave that window open and go to http://localhost:3000. Use exactly that address.
+Leave Terminal open and go to http://localhost:3000. Use exactly that address.
 
 ### 6. Connect your accounts
 
@@ -64,11 +53,13 @@ Do a first test on YouTube, which starts on **Private**.
 
 ## Everyday use
 
-1. Open a terminal in the folder (step 3) and run `npm start`.
+1. Open Terminal in the folder (step 3) and run `npm start`.
 2. Go to http://localhost:3000, drop in an .mp4, and publish.
-3. To stop, press Ctrl+C in the terminal.
+3. To stop, press Ctrl+C in Terminal.
 
-Keep the computer awake until everything says Published.
+The Mac must stay awake until everything says Published. To keep it awake while the app runs, leave the lid open and start it with this instead:
+
+    caffeinate -i npm start
 
 ## Getting the keys
 
@@ -101,10 +92,9 @@ You need a Facebook Page, and a professional Instagram account linked to it.
 
 | You see | Do this |
 |---|---|
-| `node` or `npm` is not recognized / not found | Install Node (step 1), then open a new terminal |
-| `npm` "cannot be loaded because running scripts is disabled" | You are in PowerShell. Use `cmd` as in step 3 |
+| `command not found: node` or `npm` | Install Node (step 1), then open a new Terminal window |
 | `.env: not found` | Do step 4, and check the file isn't named `.env.txt` |
-| `Could not read package.json` | The terminal is in the wrong folder, see step 3 |
+| `Could not read package.json` | Terminal is in the wrong folder, see step 3 |
 | `EADDRINUSE` | It is already running in another window |
 | `Missing ... credentials in .env` | Fill in those keys, save, then restart with `npm start` |
 | `redirect_uri_mismatch` | The redirect URI in Google must match the one above exactly |
@@ -116,7 +106,7 @@ After changing `.env`, always stop and restart the app.
 
 ## Good to know
 
-- Only .mp4 files work.
+- Only .mp4 files work. iPhone videos are usually .mov, and renaming them is not enough: convert them first, for example with the free app HandBrake (https://handbrake.fr).
 - `.env` and the `data` folder hold your keys and logins. Keep them private.
 - Uploaded videos stay in `data/videos`. Delete them when you need the space.
 - On Facebook, a Reel must be 3 to 90 seconds.
