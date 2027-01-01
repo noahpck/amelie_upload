@@ -48,7 +48,8 @@ export const providers = {
     authorize: 'https://www.facebook.com/v27.0/dialog/oauth',
     params: () => ({
       client_id: env.META_APP_ID,
-      scope: 'pages_show_list,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',
+      // business_management: without it, Meta can hide Pages that belong to a business portfolio.
+      scope: 'pages_show_list,business_management,pages_read_engagement,pages_manage_posts,instagram_basic,instagram_content_publish',
     }),
     exchange: async (code, redirect_uri) => {
       const url = `${GRAPH}/oauth/access_token`;
@@ -61,9 +62,12 @@ export const providers = {
         { headers: { Authorization: `OAuth ${access_token}` } },
       );
       const pages = env.META_PAGE_ID ? data.filter((p) => p.id === env.META_PAGE_ID) : data;
+      if (!data.length) {
+        throw new Error('Facebook did not share any Page. Connect again and tick your Page when Facebook asks what to share');
+      }
       if (pages.length !== 1) {
-        const seen = data.map((p) => `${p.name} (${p.id})`).join(', ') || 'none';
-        throw new Error(`Need exactly one Facebook Page; set META_PAGE_ID in .env. Pages found: ${seen}`);
+        const seen = data.map((p) => `${p.name} (${p.id})`).join(', ');
+        throw new Error(`Set META_PAGE_ID in .env to the number of the Page to post to: ${seen}`);
       }
       const [page] = pages;
       return {

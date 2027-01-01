@@ -82,7 +82,7 @@ The app never sees your passwords. You register your own small app with Google a
 You need a Facebook Page, and a professional Instagram account linked to it.
 
 1. At https://developers.facebook.com/apps create an app for managing a Page and Instagram content. For Instagram, choose the setup with **Facebook Login**.
-2. Add these permissions: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
+2. Add these permissions: `pages_show_list`, `business_management`, `pages_read_engagement`, `pages_manage_posts`, `instagram_basic`, `instagram_content_publish`.
 3. In the Facebook Login settings, add this redirect URI, unless Meta says localhost is already allowed:
 
        http://localhost:3000/callback/meta
@@ -103,7 +103,9 @@ You need a Facebook Page, and a professional Instagram account linked to it.
 | `redirect_uri_mismatch` | The redirect URI in Google must match the one above exactly |
 | `access_denied` | Add your account under **Test users** in Google |
 | `invalid_grant` | The YouTube login expired. Open http://localhost:3000/connect/google |
-| `Need exactly one Facebook Page` | Put the right Page number in `.env` as `META_PAGE_ID`, quit and reopen the app, connect again |
+| `Set META_PAGE_ID in .env` | Copy the right Page's number from the message into `.env`, quit and reopen the app, connect again |
+| `Facebook did not share any Page` | Log in as the person who manages the Page, and tick the Page when asked. If you connected before, choose **Edit settings** |
+| `Invalid Scopes` | Add the permission it names to your Meta app, under **Use cases > Customize** |
 
 After changing `.env`, always quit the app and open it again.
 

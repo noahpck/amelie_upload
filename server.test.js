@@ -15,6 +15,7 @@ delete process.env.META_PAGE_ID;
 const BASE = 'http://localhost:3199';
 const realFetch = globalThis.fetch;
 let facebookFails = false;
+let pages = [];
 
 // Stands in for the platforms: first match wins.
 const fakes = [
@@ -22,7 +23,7 @@ const fakes = [
   ['uploadType=resumable', () => new Response('{}', { headers: { location: 'https://yt.test/session' } })],
   ['yt.test/session', () => ({ id: 'yt1' })],
   ['oauth/access_token', () => ({ access_token: 'm' })],
-  ['me/accounts', () => ({ data: [{ id: 'page', name: 'P', access_token: 'pt', instagram_business_account: { id: 'ig' } }] })],
+  ['me/accounts', () => ({ data: pages })],
   ['ig/media_publish', () => ({ id: 'ig1' })],
   ['ig/media', () => ({ id: 'cont', uri: 'https://rupload.facebook.com/ig' })],
   ['cont?fields', () => ({ status_code: 'FINISHED' })],
@@ -69,6 +70,18 @@ async function publish(fields) {
     await new Promise((r) => setTimeout(r, 20));
   }
 }
+
+test('connecting explains a missing or ambiguous Facebook Page', async () => {
+  const connect = async () => {
+    const res = await fetch(`${BASE}/connect/meta`, { redirect: 'manual' });
+    const state = new URL(res.headers.get('location')).searchParams.get('state');
+    return decodeURIComponent((await fetch(`${BASE}/callback/meta?code=c&state=${state}`, { redirect: 'manual' })).headers.get('location'));
+  };
+  assert.match(await connect(), /did\+not\+share\+any\+Page/);
+  pages = [{ id: '1', name: 'A' }, { id: '2', name: 'B' }];
+  assert.match(await connect(), /META_PAGE_ID.*A\+\(1\),\+B\+\(2\)/);
+  pages = [{ id: 'page', name: 'P', access_token: 'pt', instagram_business_account: { id: 'ig' } }];
+});
 
 test('connects every provider and rejects a forged state', async () => {
   for (const p of ['google', 'meta']) {
