@@ -5,6 +5,7 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node --env-file=.env server.js",
+    "mac-app": "node mac/install.js",
     "test": "node --test"
   }
 }

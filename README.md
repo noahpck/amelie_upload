@@ -39,27 +39,28 @@ The keys live in a file called `.env`. It is never on GitHub, so it isn't in the
     cp .env.example .env
     open -e .env
 
-### 5. Start it
+### 5. Make the app
 
-    npm start
+In the same Terminal window:
 
-Leave Terminal open and go to http://localhost:3000. Use exactly that address.
+    npm run mac-app
 
-### 6. Connect your accounts
+This puts **Suds by Amelie** in the Applications folder inside your home folder, and opens a Finder window showing it. Drag it to the Dock to keep it handy. You only do this once, and you can close Terminal afterwards.
 
-Click **Connect** next to each platform and log in. You do this once per computer. Facebook and Instagram connect together.
+### 6. Open it and connect your accounts
+
+1. Click the **Suds by Amelie** icon. The page opens in your browser at http://localhost:3000. If the Mac asks for access to your Documents folder, click **Allow**.
+2. Click **Connect** next to each platform and log in. You do this once per computer. Facebook and Instagram connect together.
 
 Do a first test on YouTube, which starts on **Private**.
 
 ## Everyday use
 
-1. Open Terminal in the folder (step 3) and run `npm start`.
-2. Go to http://localhost:3000, drop in an .mp4, and publish.
-3. To stop, press Ctrl+C in Terminal.
+1. Click the **Suds by Amelie** icon.
+2. Drop in an .mp4 and publish.
+3. When everything says Published, quit the app: right-click its Dock icon and choose **Quit**. Closing the browser tab does not quit it.
 
-The Mac must stay awake until everything says Published. To keep it awake while the app runs, leave the lid open and start it with this instead:
-
-    caffeinate -i npm start
+Lost the page? Click the icon again. The app stops the Mac from going to sleep by itself while it is open, but closing the lid can still interrupt an upload.
 
 ## Getting the keys
 
@@ -95,14 +96,16 @@ You need a Facebook Page, and a professional Instagram account linked to it.
 | `command not found: node` or `npm` | Install Node (step 1), then open a new Terminal window |
 | `.env: not found` | Do step 4, and check the file isn't named `.env.txt` |
 | `Could not read package.json` | Terminal is in the wrong folder, see step 3 |
-| `EADDRINUSE` | It is already running in another window |
-| `Missing ... credentials in .env` | Fill in those keys, save, then restart with `npm start` |
+| `EADDRINUSE` | Something else is using the address, often an `npm start` in a Terminal window. Close it and try again |
+| The icon does nothing, or says a file is missing | The project folder or Node has moved. Repeat steps 3 and 5 |
+| "The uploader could not start" | The message shows why. The full log is in `data/app.log` |
+| `Missing ... credentials in .env` | Fill in those keys, save, then quit and reopen the app |
 | `redirect_uri_mismatch` | The redirect URI in Google must match the one above exactly |
 | `access_denied` | Add your account under **Test users** in Google |
 | `invalid_grant` | The YouTube login expired. Open http://localhost:3000/connect/google |
-| `Need exactly one Facebook Page` | Put the right Page number in `.env` as `META_PAGE_ID`, restart, connect again |
+| `Need exactly one Facebook Page` | Put the right Page number in `.env` as `META_PAGE_ID`, quit and reopen the app, connect again |
 
-After changing `.env`, always stop and restart the app.
+After changing `.env`, always quit the app and open it again.
 
 ## Good to know
 
@@ -110,11 +113,12 @@ After changing `.env`, always stop and restart the app.
 - `.env` and the `data` folder hold your keys and logins. Keep them private.
 - Uploaded videos stay in `data/videos`. Delete them when you need the space.
 - On Facebook, a Reel must be 3 to 90 seconds.
-- To update, download the ZIP again and copy your `.env` and `data` folder into the new folder.
+- Keep the project folder. The icon only opens what is inside it.
+- To update, quit the app, download the ZIP again, and copy your `.env` and `data` folder into the new folder. Then repeat steps 3 and 5.
 
 ## For developers
 
-No dependencies. `npm test` runs the tests against fake platforms.
+No dependencies. `npm start` runs it in Terminal without the Mac app. `npm test` runs the tests against fake platforms.
 
 | Request | Does |
 |---|---|
